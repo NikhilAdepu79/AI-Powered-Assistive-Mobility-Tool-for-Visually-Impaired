@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - AI Mobility Assist</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        // --- AUTH GUARD ---
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.href = new URL('login.html', window.location.href).href;
+        }
+    </script>
+</head>
+<body>
+    <div id="connection-error-banner" class="error-banner" style="display: none;">
+        <strong>Connection Error:</strong> Cannot connect to the backend server.
+    </div>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">🤖 Mobility Assist</a>
+            <div class="nav-links">
+                <a class="nav-link" href="index.html">Home</a>
+                <a class="nav-link" href="about.html">About</a>
+                <a class="nav-link" href="contact.html">Contact</a>
+                <div id="auth-links-container"></div>
+                <div id="theme-switcher" class="theme-switcher">
+                    <button id="light-mode" aria-label="Light mode">☀️</button>
+                    <button id="dark-mode" aria-label="Dark mode">🌙</button>
+                    <button id="system-mode" aria-label="System mode">💻</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <main class="container">
+        <div class="main-container">
+            <!-- Left Column: Control Center -->
+            <div class="left-column">
+                <div class="card">
+                    <h3>Control Center</h3>
+                    <p class="text-secondary" style="margin-top: -10px; margin-bottom: 1.5rem;">Choose a detection method below.</p>
+                    
+                    <!-- Live Camera Module -->
+                    <div class="control-module">
+                        <div class="module-header">
+                            <h4>Live Camera</h4>
+                            <p id="camera-status" class="text-secondary">Status: Camera off</p>
+                        </div>
+                        <div class="media-container">
+                            <img id="live-feed" class="output-media" alt="Camera is off.">
+                        </div>
+                        <div class="camera-controls">
+                            <button id="start-camera-btn" class="btn">▶️ Start Camera</button>
+                            <button id="stop-camera-btn" class="btn stop" style="display:none;">⏹️ Stop Camera</button>
+                        </div>
+                    </div>
+
+                    <!-- File Upload Module -->
+                    <div class="control-module">
+                        <div class="module-header">
+                            <h4>Upload File</h4>
+                            <p class="text-secondary">Process an existing image or video.</p>
+                        </div>
+                        <form id="upload-form">
+                            <div id="drop-area" class="drop-area">
+                                <input type="file" id="file-upload" accept="video/*,image/*" style="display: none;">
+                                <div class="drop-area-content">
+                                    <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                    <p><strong>Drag & drop files here</strong></p>
+                                    <p class="text-secondary">or click to browse</p>
+                                    <p id="file-name-preview" class="file-info" style="display:none;"></p>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn primary" style="width: 100%; margin-top: 1rem;">⚙️ Process Selected File</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+    
+            <!-- Right Column: Outputs -->
+            <div class="right-column">
+                <div class="card history-panel">
+                    <div class="history-header">
+                        <h3 id="history-title">Detection History</h3>
+                        <button id="clear-history-btn" class="btn secondary">Clear</button>
+                    </div>
+                    <ul id="history-list"></ul>
+                </div>
+                
+                <div id="output-card" class="card" style="display: none;">
+                    <h4>Processed Output</h4>
+                    <p id="status-message" class="file-info"></p>
+                    <div class="media-container">
+                        <img id="output-image" class="output-media" alt="Processed image"/>
+                        <video id="output-video" class="output-media" controls autoplay muted playsinline></video>
+                    </div>
+                    <div id="output-controls" class="output-controls">
+                        <!-- Download buttons will be added here by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+
+
+    <script src="js/app.js"></script>
+    <script>
+        // This entire script block is unchanged from your previous working version.
+        // It will correctly find all the elements in the new HTML structure.
+        document.addEventListener('DOMContentLoaded', () => {
+            const liveFeed = document.getElementById('live-feed');
+            const historyList = document.querySelector('#history-list');
+            const cameraStatus = document.getElementById('camera-status');
+            const errorBanner = document.getElementById('connection-error-banner');
+            const startBtn = document.getElementById('start-camera-btn');
+            const stopBtn = document.getElementById('stop-camera-btn');
+            
+            const uploadForm = document.getElementById('upload-form');
+            const fileUpload = document.getElementById('file-upload');
+            const dropArea = document.getElementById('drop-area');
+            const fileNamePreview = document.getElementById('file-name-preview');
+            
+            const statusMessage = document.getElementById('status-message');
+            const outputCard = document.getElementById('output-card');
+            const outputImage = document.getElementById('output-image');
+            const outputVideo = document.getElementById('output-video');
+            const outputControls = document.getElementById('output-controls');
+
+            const clearBtn = document.getElementById('clear-history-btn');
+            const historyTitle = document.getElementById('history-title');
+
+            const BASE_URL = "http://127.0.0.1:8000";
+            let socket;
+            let isCameraOn = false;
+
+            clearBtn.addEventListener('click', () => { historyList.innerHTML = ''; });
+
+            function speakMessage(text) {
+                if (!isCameraOn || !window.speechSynthesis) return;
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.2;
+                speechSynthesis.speak(utterance);
+            }
+
+            function connectWebSocket() {
+                historyTitle.textContent = 'Connecting...';
+                cameraStatus.textContent = 'Status: Connecting...';
+                socket = new WebSocket(`${BASE_URL.replace('http', 'ws')}/ws`);
+
+                socket.onopen = () => {
+                    errorBanner.style.display = 'none';
+                    historyTitle.textContent = 'Live Camera';
+                    cameraStatus.textContent = 'Status: Live detection running';
+                    historyList.innerHTML = '';
+                    const li = document.createElement('li');
+                    li.className = 'history-item';
+                    li.textContent = 'Live detection started';
+                    historyList.prepend(li);
+                };
+
+                socket.onmessage = (event) => {
+                    const message = event.data;
+                    speakMessage(message);
+                    const li = document.createElement('li');
+                    li.className = 'history-item';
+                    li.innerHTML = `<span>${message}</span><span class="timestamp">${new Date().toLocaleTimeString()}</span>`;
+                    historyList.prepend(li);
+                };
+
+                socket.onclose = () => {
+                    if (isCameraOn) {
+                        errorBanner.style.display = 'block';
+                        historyTitle.textContent = 'Detection History';
+                        cameraStatus.textContent = 'Status: Connection lost.';
+                    }
+                };
+                
+                socket.onerror = () => { errorBanner.style.display = 'block'; };
+             }
+
+            startBtn.addEventListener('click', () => {
+                isCameraOn = true;
+                liveFeed.src = `${BASE_URL}/live_feed`;
+                connectWebSocket();
+                startBtn.style.display = 'none';
+                stopBtn.style.display = 'inline-block';
+            });
+
+            stopBtn.addEventListener('click', () => {
+                isCameraOn = false;
+                if (socket) socket.close();
+                if (window.speechSynthesis) speechSynthesis.cancel();
+                liveFeed.src = '';
+                liveFeed.alt = 'Camera is off.';
+                startBtn.style.display = 'inline-block';
+                stopBtn.style.display = 'none';
+                cameraStatus.textContent = 'Status: Camera off';
+                historyTitle.textContent = 'Detection History';
+                errorBanner.style.display = 'none';
+            });
+            
+            dropArea.addEventListener('click', () => fileUpload.click());
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(e => dropArea.addEventListener(e, (ev) => { ev.preventDefault(); ev.stopPropagation(); }));
+            ['dragenter', 'dragover'].forEach(e => dropArea.addEventListener(e, () => dropArea.classList.add('highlight')));
+            ['dragleave', 'drop'].forEach(e => dropArea.addEventListener(e, () => dropArea.classList.remove('highlight')));
+
+            dropArea.addEventListener('drop', (e) => {
+                fileUpload.files = e.dataTransfer.files;
+                handleFiles(fileUpload.files);
+            });
+            
+            fileUpload.addEventListener('change', () => handleFiles(fileUpload.files));
+
+            function handleFiles(files) {
+                if (files.length > 0) {
+                    fileNamePreview.textContent = files[0].name;
+                    fileNamePreview.style.display = 'block';
+                }
+            }
+
+            uploadForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                if (!fileUpload.files.length) { alert('Please select a file first.'); return; }
+
+                const file = fileUpload.files[0];
+                const formData = new FormData();
+                formData.append('file', file);
+                const token = localStorage.getItem('token');
+
+                outputCard.style.display = 'block';
+                statusMessage.textContent = '⚙️ Processing... this may take a moment.';
+                outputControls.innerHTML = '';
+                outputImage.style.display = 'none';
+                outputVideo.style.display = 'none';
+
+                try {
+                    const response = await fetch(`${BASE_URL}/process_upload`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}` },
+                        body: formData,
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({ detail: response.statusText }));
+                        throw new Error(errorData.detail);
+                    }
+
+                    const data = await response.json();
+                    
+                    if (data.type === 'image') {
+                        outputImage.src = `${BASE_URL}${data.image_url}`;
+                        outputImage.style.display = 'block';
+                        let buttonsHTML = `<a href="${BASE_URL}${data.image_url}" download="processed_${file.name}" class="btn" style="background-color: #28a745;">⬇️ Download Image</a>`;
+                        if (data.audio_url) {
+                            buttonsHTML += ` <a href="${BASE_URL}${data.audio_url}" download="feedback.wav" class="btn" style="background-color: #fd7e14;">🎵 Download Audio</a>`;
+                        }
+                        outputControls.innerHTML = buttonsHTML;
+                    } else if (data.type === 'video') {
+                        outputVideo.src = `${BASE_URL}${data.final_video_url}`;
+                        outputVideo.style.display = 'block';
+                        
+                        let buttonsHTML = `
+                            <a href="${BASE_URL}${data.final_video_url}" download="processed_video_with_audio.mp4" class="btn" style="background-color: #28a745;">⬇️ Video + Audio</a>
+                            <a href="${BASE_URL}${data.video_only_url}" download="processed_video_only.mp4" class="btn secondary">⬇️ Video Only</a>
+                        `;
+                        if (data.audio_only_url) {
+                            buttonsHTML += ` <a href="${BASE_URL}${data.audio_only_url}" download="feedback_only.wav" class="btn secondary">🎵 Audio Only</a>`;
+                        }
+                        outputControls.innerHTML = buttonsHTML;
+                    }
+                    
+                    statusMessage.textContent = '✅ Processing complete!';
+
+                } catch (error) {
+                    console.error('Upload error:', error);
+                    statusMessage.textContent = `❌ Error: ${error.message}`;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+

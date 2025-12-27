@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Profile - AI Mobility Assist</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        // --- AUTH GUARD ---
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.href = new URL('login.html', window.location.href).href;
+        }
+    </script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">🤖 Mobility Assist</a>
+            <div class="nav-links">
+                <a class="nav-link" href="index.html">Home</a>
+                <a class="nav-link" href="about.html">About</a>
+                <a class="nav-link" href="contact.html">Contact</a>
+                <div id="auth-links-container">
+                    <!-- This will be populated by app.js -->
+                </div>
+                <div id="theme-switcher" class="theme-switcher">
+                    <button id="light-mode" aria-label="Light mode">☀️</button>
+                    <button id="dark-mode" aria-label="Dark mode">🌙</button>
+                    <button id="system-mode" aria-label="System mode">💻</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="profile-header">
+            <div class="profile-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </div>
+            <h1>Your Profile</h1>
+            <p id="profile-email" class="text-secondary">View your account details and activity.</p>
+        </header>
+
+        <div class="profile-grid">
+            <div class="card stat-card">
+                <div class="stat-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                </div>
+                <h3>Total Videos</h3>
+                <p id="videos-uploaded" class="stat-number">0</p>
+            </div>
+            <div class="card stat-card">
+                 <div class="stat-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </div>
+                <h3>Completed</h3>
+                <p id="videos-completed" class="stat-number">0</p>
+            </div>
+            <div class="card stat-card">
+                 <div class="stat-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </div>
+                <h3>Objects Detected</h3>
+                <p class="stat-number">N/A</p>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </div>
+                <h3>Processing Time</h3>
+                <p class="stat-number">N/A</p>
+            </div>
+        </div>
+
+        <div class="card account-info-card">
+            <h2>Account Information</h2>
+            <div class="info-grid">
+                <div>
+                    <label>Email Address</label>
+                    <p id="user-email">Loading...</p>
+                </div>
+                <div>
+                    <label>Last Sign In</label>
+                    <p id="last-sign-in">Loading...</p>
+                </div>
+                <div>
+                    <label>Account Created</label>
+                    <p id="account-created">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+   
+
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/profile', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.status === 401) {
+                    localStorage.clear();
+                    window.location.href = 'login.html';
+                    return;
+                }
+                
+                if (!response.ok) {
+                    throw new Error('Failed to fetch profile data.');
+                }
+
+                const data = await response.json();
+                
+                document.getElementById('profile-email').textContent = data.email;
+                document.getElementById('videos-uploaded').textContent = data.videos_uploaded;
+                document.getElementById('videos-completed').textContent = data.videos_uploaded;
+
+                document.getElementById('user-email').textContent = data.email;
+                document.getElementById('last-sign-in').textContent = new Date(data.last_sign_in).toLocaleString();
+                document.getElementById('account-created').textContent = new Date(data.account_created).toLocaleString();
+
+            } catch (error) {
+                console.error('Error fetching profile:', error);
+                document.getElementById('user-email').textContent = "Could not load data.";
+            }
+        });
+    </script>
+</body>
+</html>
+

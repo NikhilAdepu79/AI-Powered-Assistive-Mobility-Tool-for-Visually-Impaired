@@ -1,0 +1,14 @@
+# environment & secrets
+.env
+
+# local database
+*.db
+
+# python cache
+__pycache__/
+
+# temp files
+temp_*/
+
+# large ML models (optional but recommended)
+*.pt

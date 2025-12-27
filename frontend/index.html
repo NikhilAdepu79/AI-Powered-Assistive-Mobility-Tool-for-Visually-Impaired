@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Mobility Assist - Home</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="index-page">
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">🤖 Mobility Assist</a>
+            <div class="nav-links">
+                <a class="nav-link" href="about.html">About</a>
+                <a class="nav-link" href="contact.html">Contact</a>
+                <div id="auth-links-container">
+                    <!-- This will be populated by app.js -->
+                </div>
+                <div id="theme-switcher" class="theme-switcher">
+                    <button id="light-mode" aria-label="Light mode">☀</button>
+                    <button id="dark-mode" aria-label="Dark mode">🌙</button>
+                    <button id="system-mode" aria-label="System mode">💻</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="page-header" style="text-align: center; margin-bottom: 4rem;">
+            <h1 style="font-size: 3rem; margin-bottom: 1rem;">Empowering Independence with AI</h1>
+            <p class="text-secondary" style="font-size: 1.2rem; max-width: 600px; margin: 0 auto;">
+                An assistive mobility tool providing real-time object recognition and audio feedback to enhance safety and freedom for the visually impaired.
+            </p>
+            <div class="cta-group" style="margin-top: 2rem;">
+                <a class="btn primary" href="dashboard.html">🚀 Go to App</a>
+                <a class="btn secondary" href="about.html">Learn More</a>
+            </div>
+        </header>
+
+        <section class="features-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+            <div class="card feature-card">
+                <h3>🔍 Real-Time Detection</h3>
+                <p class="text-secondary">Our system uses a camera to capture surroundings, processing video through AI to detect and identify objects instantly.</p>
+            </div>
+            <div class="card feature-card">
+                <h3>🎧 Audio Feedback</h3>
+                <p class="text-secondary">Receive clear, spoken descriptions of detected objects, helping you understand your environment without visual strain.</p>
+            </div>
+            <div class="card feature-card">
+                <h3>📱 Portable & Efficient</h3>
+                <p class="text-secondary">Designed to work on smartphones or smart glasses, our system offers a portable and efficient assistive technology solution.</p>
+            </div>
+        </section>
+    </main>
+
+
+
+    <script src="js/app.js"></script>
+</body>
+</html>

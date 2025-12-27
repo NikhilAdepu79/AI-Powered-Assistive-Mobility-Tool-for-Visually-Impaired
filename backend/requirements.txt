@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python
+ultralytics
+numpy
+sqlalchemy
+passlib[bcrypt]
+python-jose[cryptography]

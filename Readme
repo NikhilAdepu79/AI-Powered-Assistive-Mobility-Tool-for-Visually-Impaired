@@ -1,0 +1,27 @@
+# AI-Powered Assistive Mobility Tool for Visually Impaired
+
+## Overview
+This project was developed as part of the Infosys Springboard program.
+The system uses computer vision to detect obstacles in real time and
+provides audio feedback to assist visually impaired users.
+
+## Features
+- Real-time object detection using deep learning
+- Audio alerts for nearby obstacles
+- Lightweight and deployable on low-resource devices
+
+## Tech Stack
+- Python
+- OpenCV
+- YOLO
+- Text-to-Speech (TTS)
+
+## My Contribution
+- Implemented object detection pipeline
+- Integrated audio feedback module
+- Performed testing and performance optimization
+
+## Disclaimer
+This project was developed as part of the Infosys Springboard program.
+All code is written for academic and demonstration purposes.
+No proprietary Infosys systems, datasets, or confidential materials are included.
